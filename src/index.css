@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .chaos-shadow {
+    box-shadow: 7px 7px 0px #0f172a;
+  }
+  .cursed-font {
+    font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+  }
+  .ugly-serif {
+    font-family: 'Papyrus', 'Times New Roman', serif;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  user-select: none;
+  cursor: crosshair;
+}
+
+/* Hostile tiny ugly scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #fde047;
+}
+::-webkit-scrollbar-thumb {
+  background: #dc2626;
+}
+
+@keyframes flicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+    opacity: 1;
+  }
+  20%, 24%, 55% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes rainbowBorder {
+  0% { border-color: #ef4444; }
+  33% { border-color: #eab308; }
+  66% { border-color: #22c55e; }
+  100% { border-color: #ec4899; }
+}
+
+.short-circuit-flicker {
+  animation: flicker 0.3s infinite;
+}
+
+.marquee-track {
+  display: inline-block;
+  white-space: nowrap;
+  animation: marquee 16s linear infinite;
+}
+
+.rainbow-border {
+  animation: rainbowBorder 1.2s linear infinite;
+}
