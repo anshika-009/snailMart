@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-// Every 5 seconds the lights flicker and go out, and the light switch jumps
+// Every 60 seconds the lights flicker and go out, and the light switch jumps
 // to a new random spot. The page is dark except for a small flashlight around
 // the cursor, so the switch has to be hunted down again each time.
 // Rendered in a portal on <body> so page tilts/transforms can't break it.
@@ -11,6 +11,8 @@ const randomPos = () => ({
   y: 12 + Math.random() * 78, // vh
 });
 
+const LIGHTS_ON_MS = 60000; // how long the lights stay on before going out
+
 type Phase = "lit" | "flicker" | "dark";
 
 export const FlickerLights: React.FC = () => {
@@ -19,17 +21,23 @@ export const FlickerLights: React.FC = () => {
   const [mouse, setMouse] = useState({ x: -999, y: -999 });
   const [blink, setBlink] = useState(false);
 
-  // Every 5s: flicker for ~0.8s, then go dark and move the switch.
+  // Lights stay on for LIGHTS_ON_MS, then flicker ~0.8s and go dark with the
+  // switch somewhere new. The countdown restarts each time the lights come back on.
   useEffect(() => {
-    const id = setInterval(() => {
-      setPhase("flicker");
-      setTimeout(() => {
-        setPos(randomPos());
-        setPhase("dark");
-      }, 800);
-    }, 5000);
-    return () => clearInterval(id);
-  }, []);
+    if (phase !== "lit") return;
+    const id = setTimeout(() => setPhase("flicker"), LIGHTS_ON_MS);
+    return () => clearTimeout(id);
+  }, [phase]);
+
+  // After ~0.8s of flickering, go dark and move the switch.
+  useEffect(() => {
+    if (phase !== "flicker") return;
+    const id = setTimeout(() => {
+      setPos(randomPos());
+      setPhase("dark");
+    }, 800);
+    return () => clearTimeout(id);
+  }, [phase]);
 
   // Blink the overlay while flickering.
   useEffect(() => {

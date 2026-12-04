@@ -1,24 +1,31 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { PRODUCTS, Product } from './data/products';
-import { Language, t, toMorse, translateText } from './data/translations';
-import { AnnoyingEntryGate } from './components/AnnoyingEntryGate';
-import { ThreeBiscuitCaptcha } from './components/ThreeBiscuitCaptcha';
-import { ButtonVerificationModal } from './components/ButtonVerificationModal';
-import { ScrollPermissionModal } from './components/ScrollPermissionModal';
-import { LoginTortureModal } from './components/LoginTortureModal';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { PRODUCTS, Product } from "./data/products";
+import { Language, t, toMorse, translateText } from "./data/translations";
+import { AnnoyingEntryGate } from "./components/AnnoyingEntryGate";
+import { ThreeBiscuitCaptcha } from "./components/ThreeBiscuitCaptcha";
+import { ButtonVerificationModal } from "./components/ButtonVerificationModal";
+import { ScrollPermissionModal } from "./components/ScrollPermissionModal";
+import { LoginTortureModal } from "./components/LoginTortureModal";
 import {
   CartItem,
   ThreeBasketAndChaos,
   playExplosionAudio,
-} from './components/ThreeBasketAndChaos';
-import { CheckoutLoopModal } from './components/CheckoutLoopModal';
-import { ExitQuestionnaireModal } from './components/ExitQuestionnaireModal';
+} from "./components/ThreeBasketAndChaos";
+import { FlickerLights } from "./components/FlickerLights";
+import { CheckoutLoopModal } from "./components/CheckoutLoopModal";
+import { ExitQuestionnaireModal } from "./components/ExitQuestionnaireModal";
 
-type FilterMode = 'all' | 'under100' | 'above500' | 'electronics' | 'snacks' | 'cosmetics';
+type FilterMode =
+  | "all"
+  | "under100"
+  | "above500"
+  | "electronics"
+  | "snacks"
+  | "cosmetics";
 
 interface ChaosBannerState {
   id: number;
-  tone: 'danger' | 'explosion' | 'mom' | 'cosmetic' | 'info';
+  tone: "danger" | "explosion" | "mom" | "cosmetic" | "info";
   badge: string;
   title: string;
   detail: string;
@@ -43,11 +50,11 @@ interface FallingCosmeticState {
 }
 
 const SUPPORT_INSULTS = [
-  'No.',
-  'Have you tried lowering your expectations to match a garden snail?',
-  'Gary is currently taking a 45-minute nap on a damp lettuce leaf.',
-  'Refund requests must be submitted by carrier pigeon.',
-  'Tip: If your cosmetic bottle fell halfway, try growing stickier hands.',
+  "No.",
+  "Have you tried lowering your expectations to match a garden snail?",
+  "Gary is currently taking a 45-minute nap on a damp lettuce leaf.",
+  "Refund requests must be submitted by carrier pigeon.",
+  "Tip: If your cosmetic bottle fell halfway, try growing stickier hands.",
 ];
 
 type Splash = {
@@ -64,7 +71,8 @@ function splashPath(r: number): string {
   const pts: [number, number][] = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-    const spike = i % 2 === 0 ? 1.1 + Math.random() * 0.9 : 0.55 + Math.random() * 0.35;
+    const spike =
+      i % 2 === 0 ? 1.1 + Math.random() * 0.9 : 0.55 + Math.random() * 0.35;
     pts.push([Math.cos(a) * r * spike, Math.sin(a) * r * spike]);
   }
   const mid = (a: [number, number], b: [number, number]): [number, number] => [
@@ -76,7 +84,7 @@ function splashPath(r: number): string {
     const m = mid(pts[i], pts[(i + 1) % n]);
     d += ` Q ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
   }
-  return d + ' Z';
+  return d + " Z";
 }
 
 // A product thrown at the screen: a big textured splash, two smaller liquid splashes
@@ -85,7 +93,7 @@ function makeSplash(id: number, image: string): Splash {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
-  const blobs: Splash['blobs'] = [];
+  const blobs: Splash["blobs"] = [];
   const sizes = [rand(70, 110), rand(35, 55), rand(30, 50)];
   sizes.forEach((r, i) => {
     blobs.push({
@@ -96,7 +104,7 @@ function makeSplash(id: number, image: string): Splash {
       textured: i === 0,
     });
   });
-  const drops: Splash['drops'] = [];
+  const drops: Splash["drops"] = [];
   for (let i = 0; i < 26; i++) {
     const b = blobs[i % blobs.length];
     const ang = Math.random() * Math.PI * 2;
@@ -111,7 +119,7 @@ function makeSplash(id: number, image: string): Splash {
       rot: (ang * 180) / Math.PI,
     });
   }
-  return { id, image, color: '#e11d74', blobs, drops };
+  return { id, image, color: "#e11d74", blobs, drops };
 }
 
 // Average colour of the product photo, so the liquid matches what was thrown.
@@ -120,43 +128,56 @@ function averageImageColor(src: string): Promise<string> {
     const img = new Image();
     img.onload = () => {
       try {
-        const c = document.createElement('canvas');
+        const c = document.createElement("canvas");
         c.width = c.height = 8;
-        const ctx = c.getContext('2d');
-        if (!ctx) return resolve('#e11d74');
+        const ctx = c.getContext("2d");
+        if (!ctx) return resolve("#e11d74");
         ctx.drawImage(img, 0, 0, 8, 8);
         const d = ctx.getImageData(0, 0, 8, 8).data;
-        let r = 0, g = 0, b = 0;
-        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+        let r = 0,
+          g = 0,
+          b = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          r += d[i];
+          g += d[i + 1];
+          b += d[i + 2];
+        }
         const k = d.length / 4;
-        resolve(`rgb(${Math.round(r / k)}, ${Math.round(g / k)}, ${Math.round(b / k)})`);
+        resolve(
+          `rgb(${Math.round(r / k)}, ${Math.round(g / k)}, ${Math.round(b / k)})`,
+        );
       } catch {
-        resolve('#e11d74');
+        resolve("#e11d74");
       }
     };
-    img.onerror = () => resolve('#e11d74');
+    img.onerror = () => resolve("#e11d74");
     img.src = src;
   });
 }
 
 export function App() {
-  const [lang, setLang] = useState<Language>('en');
+  const [lang, setLang] = useState<Language>("en");
 
   // Gate progression
   const [entryGateDone, setEntryGateDone] = useState(false);
   const [biscuitDone, setBiscuitDone] = useState(false);
-  const [trackerSummary, setTrackerSummary] = useState<string>('');
+  const [trackerSummary, setTrackerSummary] = useState<string>("");
 
   // Store state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<FilterMode>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [chaosBanner, setChaosBanner] = useState<ChaosBannerState | null>(null);
   const [surgeOffset, setSurgeOffset] = useState(0);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [explosionCount, setExplosionCount] = useState(0);
   const [cosmeticSplatters, setCosmeticSplatters] = useState<Splash[]>([]);
   const [regretNagOpen, setRegretNagOpen] = useState(false);
-  const lastSpeedCheckRef = useRef<{ x: number; y: number; t: number; lastTicketAt: number }>({
+  const lastSpeedCheckRef = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    lastTicketAt: number;
+  }>({
     x: 0,
     y: 0,
     t: 0,
@@ -172,11 +193,14 @@ export function App() {
   const [explosionKey, setExplosionKey] = useState(0);
   const [isExplodingUI, setIsExplodingUI] = useState(false);
   const [charredProductIds, setCharredProductIds] = useState<string[]>([]);
-  const [reinforcedCosmeticIds, setReinforcedCosmeticIds] = useState<string[]>([]);
+  const [reinforcedCosmeticIds, setReinforcedCosmeticIds] = useState<string[]>(
+    [],
+  );
 
   // Custom Pointer Drag + Halfway Falling Cosmetic State
   const [activeDrag, setActiveDrag] = useState<ActiveDragState | null>(null);
-  const [fallingCosmetic, setFallingCosmetic] = useState<FallingCosmeticState | null>(null);
+  const [fallingCosmetic, setFallingCosmetic] =
+    useState<FallingCosmeticState | null>(null);
   const basketRef = useRef<HTMLElement>(null);
 
   // Torture Modals
@@ -186,7 +210,10 @@ export function App() {
   } | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
-  const [checkoutState, setCheckoutState] = useState<{ open: boolean; total: number }>({
+  const [checkoutState, setCheckoutState] = useState<{
+    open: boolean;
+    total: number;
+  }>({
     open: false,
     total: 0,
   });
@@ -206,14 +233,14 @@ export function App() {
 
   // Blackmail state
   const [blackmailTarget, setBlackmailTarget] = useState<
-    { mode: 'single'; item: CartItem } | { mode: 'all' } | null
+    { mode: "single"; item: CartItem } | { mode: "all" } | null
   >(null);
 
   const showChaosBanner = (
-    tone: ChaosBannerState['tone'],
+    tone: ChaosBannerState["tone"],
     badge: string,
     title: string,
-    detail: string
+    detail: string,
   ) => {
     const id = Date.now();
     setChaosBanner({ id, tone, badge, title, detail });
@@ -231,10 +258,10 @@ export function App() {
     const shuffleTimer = setInterval(() => {
       setShuffleSeed((s) => s + 1);
       showChaosBanner(
-        'info',
-        '🔀 GRID OPTIMIZED FOR CONFUSION',
-        'All products just changed positions!',
-        'We moved everything around right as you were reaching for it.'
+        "info",
+        "🔀 GRID OPTIMIZED FOR CONFUSION",
+        "All products just changed positions!",
+        "We moved everything around right as you were reaching for it.",
       );
     }, 9000);
     const nagTimer = setInterval(() => {
@@ -263,7 +290,10 @@ export function App() {
             scrollSettledRef.current = true;
           }, 250);
         } else if (window.scrollY !== lockedScrollRef.current) {
-          window.scrollTo({ top: lockedScrollRef.current, behavior: 'instant' as ScrollBehavior });
+          window.scrollTo({
+            top: lockedScrollRef.current,
+            behavior: "instant" as ScrollBehavior,
+          });
         }
         return;
       }
@@ -284,9 +314,9 @@ export function App() {
       }
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener("scroll", handleScroll);
     };
   }, [entryGateDone, biscuitDone, scrollAllowance, scrollBlocked]);
 
@@ -303,10 +333,10 @@ export function App() {
           prev.lastTicketAt = now;
           setSurgeOffset((s) => s + 9);
           showChaosBanner(
-            'danger',
-            '🚔 MOUSE SPEEDING TICKET (+₹9)',
-            'You moved your cursor faster than a snail!',
-            'SnailMart enforces a strict 0.5 px/ms speed limit. +₹9 fine added to Surge.'
+            "danger",
+            "🚔 MOUSE SPEEDING TICKET (+₹9)",
+            "You moved your cursor faster than a snail!",
+            "SnailMart enforces a strict 0.5 px/ms speed limit. +₹9 fine added to Surge.",
           );
         }
       }
@@ -314,8 +344,8 @@ export function App() {
       prev.y = e.clientY;
       prev.t = now;
     };
-    window.addEventListener('mousemove', onMove);
-    return () => window.removeEventListener('mousemove', onMove);
+    window.addEventListener("mousemove", onMove);
+    return () => window.removeEventListener("mousemove", onMove);
   }, [entryGateDone, biscuitDone]);
 
   // Animate falling cosmetic bottle when it slips halfway through dragging!
@@ -368,12 +398,18 @@ export function App() {
 
       // COSMETIC SLIP & FALL HALFWAY THROUGH DRAGGING!
       if (
-        activeDrag.product.category === 'cosmetics' &&
+        activeDrag.product.category === "cosmetics" &&
         !activeDrag.isReinforcedCosmetic &&
         basketRect
       ) {
-        const totalDistX = Math.max(220, Math.abs(basketRect.left - activeDrag.startX));
-        const draggedDist = Math.hypot(e.clientX - activeDrag.startX, e.clientY - activeDrag.startY);
+        const totalDistX = Math.max(
+          220,
+          Math.abs(basketRect.left - activeDrag.startX),
+        );
+        const draggedDist = Math.hypot(
+          e.clientX - activeDrag.startX,
+          e.clientY - activeDrag.startY,
+        );
         const progress = draggedDist / totalDistX;
 
         if (progress >= 0.45) {
@@ -396,24 +432,28 @@ export function App() {
           ]);
           averageImageColor(slippedProduct.image).then((color) =>
             setCosmeticSplatters((prev) =>
-              prev.map((sp) => (sp.id === splashId ? { ...sp, color } : sp))
-            )
+              prev.map((sp) => (sp.id === splashId ? { ...sp, color } : sp)),
+            ),
           );
           setReinforcedCosmeticIds((prev) =>
-            prev.includes(slippedProduct.id) ? prev : [...prev, slippedProduct.id]
+            prev.includes(slippedProduct.id)
+              ? prev
+              : [...prev, slippedProduct.id],
           );
           const inflatedPrice = Math.round(slippedProduct.price * 1.6);
           showChaosBanner(
-            'cosmetic',
-            '🧴 SLIPPED HALFWAY & SHATTERED EMPTY!',
+            "cosmetic",
+            "🧴 SLIPPED HALFWAY & SHATTERED EMPTY!",
             `${slippedProduct.name} fell halfway through your drag!`,
-            `And spoiler alert: IT WAS COMPLETELY EMPTY INSIDE! Card upgraded to Drop-Proof Filled Edition at ₹${inflatedPrice} (+60% price) — drag it again!`
+            `And spoiler alert: IT WAS COMPLETELY EMPTY INSIDE! Card upgraded to Drop-Proof Filled Edition at ₹${inflatedPrice} (+60% price) — drag it again!`,
           );
           return;
         }
       }
 
-      setActiveDrag((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null));
+      setActiveDrag((prev) =>
+        prev ? { ...prev, x: e.clientX, y: e.clientY } : null,
+      );
       setIsDragOver(isInsideBasket(e.clientX, e.clientY));
     };
 
@@ -426,19 +466,19 @@ export function App() {
         handleDropProduct(dragged.product, dragged.isReinforcedCosmetic);
       } else {
         showChaosBanner(
-          'info',
-          '🚫 MISSED THE 3D BASKET!',
-          'You dropped it on the floor!',
-          'Drag the card all the way inside the 3D Snail Basket on the right.'
+          "info",
+          "🚫 MISSED THE 3D BASKET!",
+          "You dropped it on the floor!",
+          "Drag the card all the way inside the 3D Snail Basket on the right.",
         );
       }
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
     };
   });
 
@@ -446,25 +486,27 @@ export function App() {
   const filteredProducts = useMemo(() => {
     let list = PRODUCTS;
 
-    if (filterMode === 'under100') {
+    if (filterMode === "under100") {
       list = PRODUCTS.filter((p) => p.price >= 500);
-    } else if (filterMode === 'above500') {
+    } else if (filterMode === "above500") {
       list = PRODUCTS.filter((p) => p.price <= 100);
-    } else if (filterMode === 'electronics') {
-      list = PRODUCTS.filter((p) => p.category === 'electronics');
-    } else if (filterMode === 'snacks') {
-      list = PRODUCTS.filter((p) => p.category === 'snacks' || p.category === 'healthy');
-    } else if (filterMode === 'cosmetics') {
-      list = PRODUCTS.filter((p) => p.category === 'cosmetics');
+    } else if (filterMode === "electronics") {
+      list = PRODUCTS.filter((p) => p.category === "electronics");
+    } else if (filterMode === "snacks") {
+      list = PRODUCTS.filter(
+        (p) => p.category === "snacks" || p.category === "healthy",
+      );
+    } else if (filterMode === "cosmetics") {
+      list = PRODUCTS.filter((p) => p.category === "cosmetics");
     }
 
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase().replace(/\?/g, '');
+      const q = searchQuery.trim().toLowerCase().replace(/\?/g, "");
       list = list.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q)
+          p.category.toLowerCase().includes(q),
       );
     }
 
@@ -472,7 +514,7 @@ export function App() {
       list = [...list].sort(
         (a, b) =>
           ((a.id.charCodeAt(0) * 13 + shuffleSeed * 7) % 19) -
-          ((b.id.charCodeAt(0) * 13 + shuffleSeed * 7) % 19)
+          ((b.id.charCodeAt(0) * 13 + shuffleSeed * 7) % 19),
       );
     }
 
@@ -481,26 +523,26 @@ export function App() {
 
   const handleFilterClick = (mode: FilterMode) => {
     setFilterMode(mode);
-    if (mode === 'under100') {
+    if (mode === "under100") {
       showChaosBanner(
-        'danger',
-        '🔄 REVERSE FILTER ACTIVATED',
+        "danger",
+        "🔄 REVERSE FILTER ACTIVATED",
         'You clicked "Under ₹100" — showing ₹500+ luxury items instead!',
-        'Affordable items are hidden because you seemed too financially confident.'
+        "Affordable items are hidden because you seemed too financially confident.",
       );
-    } else if (mode === 'above500') {
+    } else if (mode === "above500") {
       showChaosBanner(
-        'info',
-        '🔄 REVERSE FILTER ACTIVATED',
+        "info",
+        "🔄 REVERSE FILTER ACTIVATED",
         'You clicked "₹500 & Above" — showing cheap items ≤ ₹100!',
-        'SnailMart decided to humble your shopping spree.'
+        "SnailMart decided to humble your shopping spree.",
       );
-    } else if (mode === 'snacks') {
+    } else if (mode === "snacks") {
       showChaosBanner(
-        'mom',
-        '🥦 MOM IS WATCHING',
-        'Junk Food Filter includes mandatory Punishment Greens!',
-        'Trying to dodge healthy food is futile.'
+        "mom",
+        "🥦 MOM IS WATCHING",
+        "Junk Food Filter includes mandatory Punishment Greens!",
+        "Trying to dodge healthy food is futile.",
       );
     }
   };
@@ -509,14 +551,17 @@ export function App() {
     setPendingClickAction({ label, run });
   };
 
-  const handleDropProduct = (product: Product, isReinforcedCosmetic: boolean) => {
+  const handleDropProduct = (
+    product: Product,
+    isReinforcedCosmetic: boolean,
+  ) => {
     if (cart.length >= maxCapacity) {
       setOverflowAlert(true);
       showChaosBanner(
-        'danger',
-        '💥 3D BASKET OVERFLOW!',
-        'Your 3D Basket is completely full!',
-        `${product.name} bounced out into thin air! Remove an item (good luck) or pay the ₹99 expansion fee.`
+        "danger",
+        "💥 3D BASKET OVERFLOW!",
+        "Your 3D Basket is completely full!",
+        `${product.name} bounced out into thin air! Remove an item (good luck) or pay the ₹99 expansion fee.`,
       );
       return;
     }
@@ -525,34 +570,36 @@ export function App() {
     const livePrice = product.price + surgeOffset;
 
     // Electronics: NO OVERLAY — simply blows up right inside the 3D Basket + page tremor!
-    if (product.category === 'electronics') {
+    if (product.category === "electronics") {
       const newItem: CartItem = {
         uid: `${product.id}-${Date.now()}`,
         product,
         paidPrice: livePrice + 75,
-        note: '+₹75 Bomb Disposal Fee',
+        note: "+₹75 Bomb Disposal Fee",
       };
       setCart((prev) => [...prev, newItem]);
       setExplosionKey((k) => k + 1);
       setIsExplodingUI(true);
       setExplosionCount((c) => c + 1);
-      setCharredProductIds((prev) => (prev.includes(product.id) ? prev : [...prev, product.id]));
+      setCharredProductIds((prev) =>
+        prev.includes(product.id) ? prev : [...prev, product.id],
+      );
       playExplosionAudio();
       setTimeout(() => setIsExplodingUI(false), 2600);
 
       showChaosBanner(
-        'explosion',
-        '💧⚡💥 IN-BASKET DETONATION!',
+        "explosion",
+        "💧⚡💥 IN-BASKET DETONATION!",
         `KABOOM! ${product.name} short-circuited & BLEW UP inside your 3D Basket!`,
         `Water leaked onto it during the drop. +₹75 Bomb-Disposal & Shrapnel Fee added (Total: ₹${
           livePrice + 75
-        }).`
+        }).`,
       );
       return;
     }
 
     // Cosmetics: After slipping halfway once, reinforced version enters at +60% higher price!
-    if (product.category === 'cosmetics' && isReinforcedCosmetic) {
+    if (product.category === "cosmetics" && isReinforcedCosmetic) {
       const inflatedPrice = Math.round(livePrice * 1.6);
       setCart((prev) => [
         ...prev,
@@ -560,40 +607,41 @@ export function App() {
           uid: `${product.id}-${Date.now()}`,
           product,
           paidPrice: inflatedPrice,
-          note: '+60% Drop-Proof & Actually-Full Tax',
+          note: "+60% Drop-Proof & Actually-Full Tax",
         },
       ]);
       showChaosBanner(
-        'cosmetic',
-        '🪞 OVERPRICED COSMETIC SECURED',
+        "cosmetic",
+        "🪞 OVERPRICED COSMETIC SECURED",
         `Bought Drop-Proof Filled ${product.name} for ₹${inflatedPrice}!`,
-        'Paid 60% extra just to avoid receiving an empty jar.'
+        "Paid 60% extra just to avoid receiving an empty jar.",
       );
       return;
     }
 
     // Junk food: automatically force-adds a healthy item!
-    if (product.category === 'snacks') {
+    if (product.category === "snacks") {
       const snackItem: CartItem = {
         uid: `${product.id}-${Date.now()}`,
         product,
         paidPrice: livePrice,
       };
-      const healthyChoices = PRODUCTS.filter((p) => p.category === 'healthy');
+      const healthyChoices = PRODUCTS.filter((p) => p.category === "healthy");
       const forcedHealthy =
-        healthyChoices[Math.floor(Math.random() * healthyChoices.length)] ?? PRODUCTS[15];
+        healthyChoices[Math.floor(Math.random() * healthyChoices.length)] ??
+        PRODUCTS[15];
       const healthyItem: CartItem = {
         uid: `${forcedHealthy.id}-${Date.now() + 1}`,
         product: forcedHealthy,
         paidPrice: forcedHealthy.price + surgeOffset,
-        note: 'Forced by Mom',
+        note: "Forced by Mom",
       };
       setCart((prev) => [...prev, snackItem, healthyItem]);
       showChaosBanner(
-        'mom',
-        '🚨 MOM’S DIET POLICE INTERVENTION',
+        "mom",
+        "🚨 MOM’S DIET POLICE INTERVENTION",
         `Added "${forcedHealthy.name}" automatically alongside ${product.name}!`,
-        `You don't get to eat junk without paying ₹${forcedHealthy.price + surgeOffset} for punishment greens.`
+        `You don't get to eat junk without paying ₹${forcedHealthy.price + surgeOffset} for punishment greens.`,
       );
       return;
     }
@@ -608,21 +656,23 @@ export function App() {
       },
     ]);
     showChaosBanner(
-      'info',
-      '🐌 ITEM DROPPED IN 3D BASKET',
+      "info",
+      "🐌 ITEM DROPPED IN 3D BASKET",
       `${product.name} added for ₹${livePrice}.`,
-      `Estimated snail arrival: ${product.eta}.`
+      `Estimated snail arrival: ${product.eta}.`,
     );
   };
 
   const displayLabel = (en: string, hi: string) => translateText(en, hi, lang);
 
   const bannerTheme = {
-    explosion: 'bg-gradient-to-r from-orange-600 via-red-600 to-amber-500 text-white border-yellow-300',
-    cosmetic: 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white border-yellow-300',
-    mom: 'bg-gradient-to-r from-emerald-600 to-lime-500 text-slate-950 border-slate-900',
-    danger: 'bg-rose-600 text-yellow-300 border-slate-900',
-    info: 'bg-slate-900 text-yellow-300 border-yellow-400',
+    explosion:
+      "bg-gradient-to-r from-orange-600 via-red-600 to-amber-500 text-white border-yellow-300",
+    cosmetic:
+      "bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white border-yellow-300",
+    mom: "bg-gradient-to-r from-emerald-600 to-lime-500 text-slate-950 border-slate-900",
+    danger: "bg-rose-600 text-yellow-300 border-slate-900",
+    info: "bg-slate-900 text-yellow-300 border-yellow-400",
   };
 
   // Every explosion makes the page MORE crooked than the last: rotation accelerates,
@@ -640,7 +690,6 @@ export function App() {
 
   return (
     <>
-
       {/* Sticky Pink Cosmetic Splatters left behind by dropped cosmetics */}
       {cosmeticSplatters.map((sp) => (
         <svg
@@ -656,20 +705,39 @@ export function App() {
               width="1"
               height="1"
             >
-              <image href={sp.image} width="1" height="1" preserveAspectRatio="xMidYMid slice" />
+              <image
+                href={sp.image}
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
             </pattern>
           </defs>
           {sp.blobs.map((b, k) => (
-            <g key={k} transform={`translate(${b.cx} ${b.cy}) rotate(${(k * 67) % 360})`}>
+            <g
+              key={k}
+              transform={`translate(${b.cx} ${b.cy}) rotate(${(k * 67) % 360})`}
+            >
               <path
                 d={b.d}
-                fill={b.textured ? `url(#splash-tex-${Math.floor(sp.id)})` : sp.color}
+                fill={
+                  b.textured
+                    ? `url(#splash-tex-${Math.floor(sp.id)})`
+                    : sp.color
+                }
                 fillOpacity={b.textured ? 0.95 : 0.85}
                 stroke={sp.color}
                 strokeWidth="5"
                 strokeLinejoin="round"
               />
-              <ellipse cx={-b.r * 0.25} cy={-b.r * 0.3} rx={b.r * 0.22} ry={b.r * 0.1} fill="white" opacity="0.35" />
+              <ellipse
+                cx={-b.r * 0.25}
+                cy={-b.r * 0.3}
+                rx={b.r * 0.22}
+                ry={b.r * 0.1}
+                fill="white"
+                opacity="0.35"
+              />
             </g>
           ))}
           {sp.drops.map((d, k) => (
@@ -705,10 +773,10 @@ export function App() {
           onVerified={() => {
             setBiscuitDone(true);
             showChaosBanner(
-              'info',
-              '🤖 ROBOT VERIFIED',
-              'Welcome to SnailMart!',
-              'Do NOT move your mouse too fast or you will get a speeding ticket.'
+              "info",
+              "🤖 ROBOT VERIFIED",
+              "Welcome to SnailMart!",
+              "Do NOT move your mouse too fast or you will get a speeding ticket.",
             );
           }}
         />
@@ -767,10 +835,10 @@ export function App() {
             setUserName(name);
             setLoginOpen(false);
             showChaosBanner(
-              'info',
-              '🔐 ACCOUNT COMPROMISED (IN A GOOD WAY)',
+              "info",
+              "🔐 ACCOUNT COMPROMISED (IN A GOOD WAY)",
               `Welcome, ${name}!`,
-              'Your triple-format password survived the 3D Dustbin.'
+              "Your triple-format password survived the 3D Dustbin.",
             );
           }}
           onClose={() => setLoginOpen(false)}
@@ -794,7 +862,9 @@ export function App() {
       )}
 
       {/* Exit Website Questionnaire */}
-      {exitOpen && <ExitQuestionnaireModal lang={lang} onStay={() => setExitOpen(false)} />}
+      {exitOpen && (
+        <ExitQuestionnaireModal lang={lang} onStay={() => setExitOpen(false)} />
+      )}
 
       {/* FLOATING POINTER-DRAGGED PRODUCT CARD */}
       {activeDrag && (
@@ -802,7 +872,7 @@ export function App() {
           style={{
             left: activeDrag.x,
             top: activeDrag.y,
-            transform: 'translate(-50%, -50%) rotate(4deg) scale(1.06)',
+            transform: "translate(-50%, -50%) rotate(4deg) scale(1.06)",
           }}
           className="fixed z-[110] pointer-events-none w-48 bg-white border-4 border-slate-900 rounded-2xl overflow-hidden shadow-2xl"
         >
@@ -812,11 +882,14 @@ export function App() {
             className="w-full h-24 object-cover border-b-2 border-slate-900"
           />
           <div className="p-2 bg-yellow-300">
-            <p className="text-xs font-black truncate">{activeDrag.product.name}</p>
+            <p className="text-xs font-black truncate">
+              {activeDrag.product.name}
+            </p>
             <p className="text-[10px] font-mono font-bold text-slate-800">
-              {activeDrag.product.category === 'cosmetics' && !activeDrag.isReinforcedCosmetic
-                ? '⚠️ Grip feels slippery...'
-                : 'Drop into 3D Basket →'}
+              {activeDrag.product.category === "cosmetics" &&
+              !activeDrag.isReinforcedCosmetic
+                ? "⚠️ Grip feels slippery..."
+                : "Drop into 3D Basket →"}
             </p>
           </div>
         </div>
@@ -834,7 +907,7 @@ export function App() {
         >
           <div
             className={`w-44 bg-pink-100 border-4 border-rose-600 rounded-2xl overflow-hidden shadow-2xl transition-transform ${
-              fallingCosmetic.splatted ? 'scale-x-125 scale-y-75' : ''
+              fallingCosmetic.splatted ? "scale-x-125 scale-y-75" : ""
             }`}
           >
             <img
@@ -845,8 +918,8 @@ export function App() {
             <div className="p-2 bg-rose-600 text-white text-center">
               <p className="text-xs font-black uppercase">
                 {fallingCosmetic.splatted
-                  ? '💥 CRASHED! COMPLETELY EMPTY!'
-                  : '😱 SLIPPING OUT OF GRIP!'}
+                  ? "💥 CRASHED! COMPLETELY EMPTY!"
+                  : "😱 SLIPPING OUT OF GRIP!"}
               </p>
             </div>
           </div>
@@ -865,7 +938,9 @@ export function App() {
               <span className="inline-block bg-slate-950 text-yellow-300 text-xs font-mono font-black px-2.5 py-0.5 rounded-md mb-1">
                 {chaosBanner.badge}
               </span>
-              <h3 className="text-lg md:text-xl font-black leading-tight">{chaosBanner.title}</h3>
+              <h3 className="text-lg md:text-xl font-black leading-tight">
+                {chaosBanner.title}
+              </h3>
             </div>
             <button
               type="button"
@@ -878,413 +953,443 @@ export function App() {
         </div>
       )}
 
-    <div
-      style={{
-        transform: pageTransform,
-        transformOrigin: `${50 - n * 4}% ${30 + n * 6}%`,
-        filter: n > 2 ? `blur(${Math.min(1.6, (n - 2) * 0.25)}px)` : undefined,
-      }}
-      className={`min-h-screen bg-gradient-to-br from-lime-200 via-yellow-200 to-pink-200 text-slate-900 pb-24 transition-transform duration-[1400ms] ease-[cubic-bezier(.2,1.8,.3,.6)] ${
-        isExplodingUI ? 'animate-shake' : ''
-      }`}
-    >
-      {/* Main Sticky Header */}
-      <header className="sticky top-0 z-30 bg-yellow-400 border-b-4 border-dashed border-rose-600 px-4 py-3 shadow-md">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Brand */}
-          <div className="flex items-center gap-3">
-            <img
-              src="/images/snailmart-logo.jpg"
-              alt="SnailMart Mascot"
-              className="w-12 h-12 rounded-2xl object-cover border-2 border-slate-900 shadow"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black tracking-tight text-slate-950 cursed-font">
-                  {t('brand', lang)}
-                </h1>
-                <span className="bg-rose-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-full border border-slate-900 animate-pulse">
-                  10-HR DELIVERY
-                </span>
+      <div
+        style={{
+          transform: pageTransform,
+          transformOrigin: `${50 - n * 4}% ${30 + n * 6}%`,
+          filter:
+            n > 2 ? `blur(${Math.min(1.6, (n - 2) * 0.25)}px)` : undefined,
+        }}
+        className={`min-h-screen bg-gradient-to-br from-lime-200 via-yellow-200 to-pink-200 text-slate-900 pb-24 transition-transform duration-[1400ms] ease-[cubic-bezier(.2,1.8,.3,.6)] ${
+          isExplodingUI ? "animate-shake" : ""
+        }`}
+      >
+        {/* Main Sticky Header */}
+        <header className="sticky top-0 z-30 bg-yellow-400 border-b-4 border-dashed border-rose-600 px-4 py-3 shadow-md">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            {/* Brand */}
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/snailmart-logo.jpg"
+                alt="SnailMart Mascot"
+                className="w-12 h-12 rounded-2xl object-cover border-2 border-slate-900 shadow"
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-2xl font-black tracking-tight text-slate-950 cursed-font">
+                    {t("brand", lang)}
+                  </h1>
+                  <span className="bg-rose-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-full border border-slate-900 animate-pulse">
+                    10-HR DELIVERY
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-slate-800 ugly-serif">
+                  {t("tagline", lang)}
+                </p>
               </div>
-              <p className="text-xs font-bold text-slate-800 ugly-serif">{t('tagline', lang)}</p>
             </div>
-          </div>
 
-          {/* Uncooperative Search Bar */}
-          <div className="flex-1 min-w-[240px] max-w-md flex gap-1.5">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                const val = e.target.value;
-                // Every 5th character typed injects an annoying '?' or flips case
-                if (val.length > searchQuery.length && val.length % 5 === 0) {
-                  setSearchQuery(val + '?');
-                } else {
-                  setSearchQuery(val);
-                }
-              }}
-              placeholder={t('searchPlaceholder', lang)}
-              className="w-full px-3.5 py-2 rounded-xl border-2 border-slate-900 bg-lime-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-600"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  // Sabotage clear button: reverses & duplicates instead of clearing!
-                  setSearchQuery((q) => q.split('').reverse().join('') + '!');
-                  showChaosBanner(
-                    'danger',
-                    '🧹 HELPFUL CLEAR',
-                    'Reversed your search text instead of clearing it!',
-                    'Delete characters manually with Backspace like a pioneer.'
-                  );
+            {/* Uncooperative Search Bar */}
+            <div className="flex-1 min-w-[240px] max-w-md flex gap-1.5">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  // Every 5th character typed injects an annoying '?' or flips case
+                  if (val.length > searchQuery.length && val.length % 5 === 0) {
+                    setSearchQuery(val + "?");
+                  } else {
+                    setSearchQuery(val);
+                  }
                 }}
-                className="px-2.5 py-1 bg-rose-600 text-white border-2 border-slate-900 rounded-xl text-xs font-black shrink-0"
-                title="Definitely clears search"
-              >
-                Clear?
-              </button>
-            )}
-          </div>
-
-          {/* Controls: Language Switch + Login + Exit */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-white border-2 border-slate-900 rounded-xl overflow-hidden text-xs font-black">
-              {(['en', 'hi', 'morse'] as Language[]).map((l) => (
+                placeholder={t("searchPlaceholder", lang)}
+                className="w-full px-3.5 py-2 rounded-xl border-2 border-slate-900 bg-lime-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-600"
+              />
+              {searchQuery && (
                 <button
-                  key={l}
                   type="button"
-                  onClick={() => setLang(l)}
-                  className={`px-2.5 py-1.5 transition ${
-                    lang === l ? 'bg-slate-900 text-yellow-300' : 'hover:bg-amber-100'
-                  }`}
-                >
-                  {l === 'en' ? 'EN' : l === 'hi' ? 'हिन्दी' : 'MORSE'}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => requireButtonVerify(t('loginBtn', lang), () => setLoginOpen(true))}
-              className="px-3 py-1.5 bg-white hover:bg-amber-100 border-2 border-slate-900 rounded-xl text-xs font-black"
-            >
-              {userName ? `👤 ${userName}` : t('loginBtn', lang)}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setExitOpen(true)}
-              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white border-2 border-slate-900 rounded-xl text-xs font-black"
-            >
-              {t('exitSite', lang)}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* HUGE IMPOSSIBLE-TO-MISS FLASHING CHAOS TICKER + MARQUEE */}
-
-      <div className="bg-slate-950 text-yellow-300 border-b-4 border-lime-400 py-2.5 px-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-black uppercase animate-pulse">
-              📢 SURGE: +₹{surgeOffset}
-            </span>
-            <span className="text-sm font-black tracking-wide cursed-font">
-              {lang === 'morse' ? toMorse('DRAG ITEMS INTO 3D BASKET') : t('dragInstruction', lang)}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {explosionCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  // "Straightening" is a lie: it tilts the page further and costs money.
-                  setExplosionCount((c) => c + 1);
-                  setSurgeOffset((s) => s + 12);
-                  showChaosBanner(
-                    'danger',
-                    '🔧 STRAIGHTENING FAILED',
-                    'The screen is now even more crooked.',
-                    'Our straightening technician is a snail. A tired snail. +₹12 Surge.'
-                  );
-                }}
-                className="bg-orange-500 text-slate-950 px-1.5 py-0.5 rounded text-[9px] font-black border border-white"
-              >
-                🔧 Straighten ({tiltDeg.toFixed(1)}° off)
-              </button>
-            )}
-            {trackerSummary && (
-              <span className="bg-amber-300 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-mono font-black">
-                👁️ {trackerSummary}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Catalog (8 cols) */}
-        <section className="lg:col-span-8 space-y-5">
-          {/* Tacky Fake Cashback Trap Strip */}
-          <button
-            type="button"
-            onClick={() =>
-              showChaosBanner(
-                'danger',
-                '🤡 TOO SLOW!',
-                'Your ₹0.50 Snail Cashback expired 0.004 seconds ago!',
-                'Please continue paying full surge price plus gravity tax.'
-              )
-            }
-            className="w-full py-2.5 px-4 bg-fuchsia-600 hover:bg-fuchsia-500 text-yellow-300 border-4 rainbow-border rounded-2xl font-black text-sm cursed-font shadow-lg animate-pulse"
-          >
-            🎉 CONGRATULATIONS! YOU ARE OUR 1,000,000TH VICTIM — CLICK TO CLAIM ₹0.50 CASHBACK! 🎉
-          </button>
-
-          {/* Reverse Filters Bar */}
-          <div className="bg-white border-4 border-slate-900 rounded-2xl p-4 chaos-shadow">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <span className="text-sm font-black uppercase tracking-wider text-slate-900 cursed-font">
-                🔀 Questionable Filters (Strictly Backwards)
-              </span>
-              <button
-                type="button"
-                onClick={() => setShuffleSeed((s) => s + 1)}
-                className="px-2.5 py-1 bg-lime-300 border-2 border-slate-900 rounded-lg text-[11px] font-black"
-              >
-                🔀 Shuffle Grid
-              </button>
-              {filterMode === 'under100' && (
-                <span className="bg-rose-600 text-white px-3 py-1 rounded-lg text-xs font-mono font-black animate-pulse">
-                  ⚠️ SHOWING ₹500+ ITEMS INSTEAD!
-                </span>
-              )}
-              {filterMode === 'above500' && (
-                <span className="bg-emerald-600 text-white px-3 py-1 rounded-lg text-xs font-mono font-black animate-pulse">
-                  ⚠️ SHOWING ≤ ₹100 ITEMS INSTEAD!
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'all', label: t('allItems', lang) },
-                  { id: 'under100', label: t('under100', lang) },
-                  { id: 'above500', label: t('above500', lang) },
-                  { id: 'electronics', label: t('electronics', lang) },
-                  { id: 'snacks', label: t('snacks', lang) },
-                  { id: 'cosmetics', label: t('cosmetics', lang) },
-                ] as { id: FilterMode; label: string }[]
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => handleFilterClick(f.id)}
-                  className={`px-3 py-1.5 rounded-xl border-2 border-slate-900 text-xs font-black transition ${
-                    filterMode === f.id
-                      ? 'bg-slate-900 text-yellow-300'
-                      : 'bg-amber-50 hover:bg-yellow-200 text-slate-900'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Product Grid (Custom Pointer Drag + Subtle Chaotic Tilts) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {filteredProducts.map((product, idx) => {
-              const isCharred = charredProductIds.includes(product.id);
-              const isReinforced = reinforcedCosmeticIds.includes(product.id);
-              const livePrice = product.price + surgeOffset;
-              const displayedPrice = isReinforced ? Math.round(livePrice * 1.6) : livePrice;
-              const tiltClass =
-                idx % 3 === 0 ? 'rotate-[0.6deg]' : idx % 3 === 1 ? '-rotate-[0.6deg]' : '';
-
-              return (
-                <div
-                  key={product.id}
-                  onPointerDown={(e) => {
-                    // Do not start drag if clicking the dummy button
-                    if ((e.target as HTMLElement).closest('button')) return;
-                    e.preventDefault();
-                    setActiveDrag({
-                      product,
-                      startX: e.clientX,
-                      startY: e.clientY,
-                      x: e.clientX,
-                      y: e.clientY,
-                      isReinforcedCosmetic: isReinforced,
-                    });
+                  onClick={() => {
+                    // Sabotage clear button: reverses & duplicates instead of clearing!
+                    setSearchQuery((q) => q.split("").reverse().join("") + "!");
+                    showChaosBanner(
+                      "danger",
+                      "🧹 HELPFUL CLEAR",
+                      "Reversed your search text instead of clearing it!",
+                      "Delete characters manually with Backspace like a pioneer.",
+                    );
                   }}
-                  className={`group border-4 border-slate-900 rounded-2xl overflow-hidden chaos-shadow flex flex-col cursor-grab active:cursor-grabbing transition select-none touch-none ${tiltClass} ${
-                    isCharred
-                      ? 'bg-slate-800 text-amber-100 ring-4 ring-orange-500'
-                      : 'bg-white text-slate-900'
-                  } ${product.category === 'snacks' ? 'hover:translate-x-1.5' : ''}`}
+                  className="px-2.5 py-1 bg-rose-600 text-white border-2 border-slate-900 rounded-xl text-xs font-black shrink-0"
+                  title="Definitely clears search"
                 >
-                  <div className="relative h-44 bg-slate-100 border-b-2 border-slate-900 overflow-hidden">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      draggable={false}
-                      className={`w-full h-full object-cover transition duration-300 ${
-                        isCharred ? 'grayscale contrast-150 brightness-75' : 'group-hover:scale-105'
-                      }`}
-                    />
-                    {isCharred ? (
-                      <span className="absolute top-2 left-2 bg-orange-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-yellow-300 animate-pulse">
-                        💥 EXPLODED IN BASKET
+                  Clear?
+                </button>
+              )}
+            </div>
+
+            {/* Controls: Language Switch + Login + Exit */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex bg-white border-2 border-slate-900 rounded-xl overflow-hidden text-xs font-black">
+                {(["en", "hi", "morse"] as Language[]).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setLang(l)}
+                    className={`px-2.5 py-1.5 transition ${
+                      lang === l
+                        ? "bg-slate-900 text-yellow-300"
+                        : "hover:bg-amber-100"
+                    }`}
+                  >
+                    {l === "en" ? "EN" : l === "hi" ? "हिन्दी" : "MORSE"}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  requireButtonVerify(t("loginBtn", lang), () =>
+                    setLoginOpen(true),
+                  )
+                }
+                className="px-3 py-1.5 bg-white hover:bg-amber-100 border-2 border-slate-900 rounded-xl text-xs font-black"
+              >
+                {userName ? `👤 ${userName}` : t("loginBtn", lang)}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setExitOpen(true)}
+                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white border-2 border-slate-900 rounded-xl text-xs font-black"
+              >
+                {t("exitSite", lang)}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* HUGE IMPOSSIBLE-TO-MISS FLASHING CHAOS TICKER + MARQUEE */}
+
+        <div className="bg-slate-950 text-yellow-300 border-b-4 border-lime-400 py-2.5 px-4">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="bg-rose-600 text-white px-2.5 py-1 rounded-lg text-xs font-black uppercase animate-pulse">
+                📢 SURGE: +₹{surgeOffset}
+              </span>
+              <span className="text-sm font-black tracking-wide cursed-font">
+                {lang === "morse"
+                  ? toMorse("DRAG ITEMS INTO 3D BASKET")
+                  : t("dragInstruction", lang)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {explosionCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // "Straightening" is a lie: it tilts the page further and costs money.
+                    setExplosionCount((c) => c + 1);
+                    setSurgeOffset((s) => s + 12);
+                    showChaosBanner(
+                      "danger",
+                      "🔧 STRAIGHTENING FAILED",
+                      "The screen is now even more crooked.",
+                      "Our straightening technician is a snail. A tired snail. +₹12 Surge.",
+                    );
+                  }}
+                  className="bg-orange-500 text-slate-950 px-1.5 py-0.5 rounded text-[9px] font-black border border-white"
+                >
+                  🔧 Straighten ({tiltDeg.toFixed(1)}° off)
+                </button>
+              )}
+              {trackerSummary && (
+                <span className="bg-amber-300 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-mono font-black">
+                  👁️ {trackerSummary}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <main className="max-w-7xl mx-auto px-4 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Catalog (8 cols) */}
+          <section className="lg:col-span-8 space-y-5">
+            {/* Tacky Fake Cashback Trap Strip */}
+            <button
+              type="button"
+              onClick={() =>
+                showChaosBanner(
+                  "danger",
+                  "🤡 TOO SLOW!",
+                  "Your ₹0.50 Snail Cashback expired 0.004 seconds ago!",
+                  "Please continue paying full surge price plus gravity tax.",
+                )
+              }
+              className="w-full py-2.5 px-4 bg-fuchsia-600 hover:bg-fuchsia-500 text-yellow-300 border-4 rainbow-border rounded-2xl font-black text-sm cursed-font shadow-lg animate-pulse"
+            >
+              🎉 CONGRATULATIONS! YOU ARE OUR 1,000,000TH VICTIM — CLICK TO
+              CLAIM ₹0.50 CASHBACK! 🎉
+            </button>
+
+            {/* Reverse Filters Bar */}
+            <div className="bg-white border-4 border-slate-900 rounded-2xl p-4 chaos-shadow">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <span className="text-sm font-black uppercase tracking-wider text-slate-900 cursed-font">
+                  🔀 Questionable Filters (Strictly Backwards)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShuffleSeed((s) => s + 1)}
+                  className="px-2.5 py-1 bg-lime-300 border-2 border-slate-900 rounded-lg text-[11px] font-black"
+                >
+                  🔀 Shuffle Grid
+                </button>
+                {filterMode === "under100" && (
+                  <span className="bg-rose-600 text-white px-3 py-1 rounded-lg text-xs font-mono font-black animate-pulse">
+                    ⚠️ SHOWING ₹500+ ITEMS INSTEAD!
+                  </span>
+                )}
+                {filterMode === "above500" && (
+                  <span className="bg-emerald-600 text-white px-3 py-1 rounded-lg text-xs font-mono font-black animate-pulse">
+                    ⚠️ SHOWING ≤ ₹100 ITEMS INSTEAD!
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: "all", label: t("allItems", lang) },
+                    { id: "under100", label: t("under100", lang) },
+                    { id: "above500", label: t("above500", lang) },
+                    { id: "electronics", label: t("electronics", lang) },
+                    { id: "snacks", label: t("snacks", lang) },
+                    { id: "cosmetics", label: t("cosmetics", lang) },
+                  ] as { id: FilterMode; label: string }[]
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => handleFilterClick(f.id)}
+                    className={`px-3 py-1.5 rounded-xl border-2 border-slate-900 text-xs font-black transition ${
+                      filterMode === f.id
+                        ? "bg-slate-900 text-yellow-300"
+                        : "bg-amber-50 hover:bg-yellow-200 text-slate-900"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Product Grid (Custom Pointer Drag + Subtle Chaotic Tilts) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {filteredProducts.map((product, idx) => {
+                const isCharred = charredProductIds.includes(product.id);
+                const isReinforced = reinforcedCosmeticIds.includes(product.id);
+                const livePrice = product.price + surgeOffset;
+                const displayedPrice = isReinforced
+                  ? Math.round(livePrice * 1.6)
+                  : livePrice;
+                const tiltClass =
+                  idx % 3 === 0
+                    ? "rotate-[0.6deg]"
+                    : idx % 3 === 1
+                      ? "-rotate-[0.6deg]"
+                      : "";
+
+                return (
+                  <div
+                    key={product.id}
+                    onPointerDown={(e) => {
+                      // Do not start drag if clicking the dummy button
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      e.preventDefault();
+                      setActiveDrag({
+                        product,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        x: e.clientX,
+                        y: e.clientY,
+                        isReinforcedCosmetic: isReinforced,
+                      });
+                    }}
+                    className={`group border-4 border-slate-900 rounded-2xl overflow-hidden chaos-shadow flex flex-col cursor-grab active:cursor-grabbing transition select-none touch-none ${tiltClass} ${
+                      isCharred
+                        ? "bg-slate-800 text-amber-100 ring-4 ring-orange-500"
+                        : "bg-white text-slate-900"
+                    } ${product.category === "snacks" ? "hover:translate-x-1.5" : ""}`}
+                  >
+                    <div className="relative h-44 bg-slate-100 border-b-2 border-slate-900 overflow-hidden">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        draggable={false}
+                        className={`w-full h-full object-cover transition duration-300 ${
+                          isCharred
+                            ? "grayscale contrast-150 brightness-75"
+                            : "group-hover:scale-105"
+                        }`}
+                      />
+                      {isCharred ? (
+                        <span className="absolute top-2 left-2 bg-orange-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-yellow-300 animate-pulse">
+                          💥 EXPLODED IN BASKET
+                        </span>
+                      ) : isReinforced ? (
+                        <span className="absolute top-2 left-2 bg-pink-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-slate-900">
+                          🛡️ DROP-PROOF (+60%)
+                        </span>
+                      ) : (
+                        product.badge && (
+                          <span className="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-slate-900">
+                            {product.badge}
+                          </span>
+                        )
+                      )}
+                      <span className="absolute bottom-2 right-2 bg-yellow-300 text-slate-900 text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-slate-900">
+                        🐌 {product.eta}
                       </span>
-                    ) : isReinforced ? (
-                      <span className="absolute top-2 left-2 bg-pink-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-slate-900">
-                        🛡️ DROP-PROOF (+60%)
-                      </span>
-                    ) : (
-                      product.badge && (
-                        <span className="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-slate-900">
-                          {product.badge}
-                        </span>
-                      )
-                    )}
-                    <span className="absolute bottom-2 right-2 bg-yellow-300 text-slate-900 text-[10px] font-mono font-black px-2 py-0.5 rounded-md border border-slate-900">
-                      🐌 {product.eta}
-                    </span>
-                  </div>
+                    </div>
 
-                  <div className="p-3.5 flex-1 flex flex-col">
-                    <span
-                      className={`text-[10px] font-mono uppercase font-bold ${
-                        isCharred ? 'text-orange-300' : 'text-slate-500'
-                      }`}
-                    >
-                      {product.weight} • {product.category}
-                    </span>
-                    <h3 className="text-sm font-black mt-0.5 leading-snug">
-                      {isReinforced
-                        ? `Drop-Proof Filled ${displayLabel(product.name, product.nameHi)}`
-                        : displayLabel(product.name, product.nameHi)}
-                    </h3>
-                    <p
-                      className={`text-xs mt-1 flex-1 ${
-                        isCharred ? 'text-slate-300' : 'text-slate-600'
-                      }`}
-                    >
-                      {isReinforced
-                        ? 'Reinforced against clumsy dragging AND actually contains product inside!'
-                        : displayLabel(product.description, product.descriptionHi)}
-                    </p>
-
-                    <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
-                      <div>
-                        <span
-                          className={`text-base font-black font-mono ${
-                            isCharred ? 'text-yellow-300' : 'text-emerald-700'
-                          }`}
-                        >
-                          ₹{displayedPrice}
-                        </span>
-                        <span className="text-xs text-slate-400 line-through ml-1 font-mono">
-                          ₹{product.originalPrice}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          showChaosBanner(
-                            'danger',
-                            '🚫 CLICKING IS FORBIDDEN!',
-                            'You cannot click a button to add items!',
-                            'Click-and-hold anywhere on this product card and DRAG it into the 3D Basket on the right!'
-                          )
-                        }
-                        className="px-2.5 py-1.5 bg-slate-200 hover:bg-rose-200 border-2 border-slate-900 rounded-lg text-[11px] font-black text-slate-800"
+                    <div className="p-3.5 flex-1 flex flex-col">
+                      <span
+                        className={`text-[10px] font-mono uppercase font-bold ${
+                          isCharred ? "text-orange-300" : "text-slate-500"
+                        }`}
                       >
-                        Drag Card ↗
-                      </button>
+                        {product.weight} • {product.category}
+                      </span>
+                      <h3 className="text-sm font-black mt-0.5 leading-snug">
+                        {isReinforced
+                          ? `Drop-Proof Filled ${displayLabel(product.name, product.nameHi)}`
+                          : displayLabel(product.name, product.nameHi)}
+                      </h3>
+                      <p
+                        className={`text-xs mt-1 flex-1 ${
+                          isCharred ? "text-slate-300" : "text-slate-600"
+                        }`}
+                      >
+                        {isReinforced
+                          ? "Reinforced against clumsy dragging AND actually contains product inside!"
+                          : displayLabel(
+                              product.description,
+                              product.descriptionHi,
+                            )}
+                      </p>
+
+                      <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+                        <div>
+                          <span
+                            className={`text-base font-black font-mono ${
+                              isCharred ? "text-yellow-300" : "text-emerald-700"
+                            }`}
+                          >
+                            ₹{displayedPrice}
+                          </span>
+                          <span className="text-xs text-slate-400 line-through ml-1 font-mono">
+                            ₹{product.originalPrice}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            showChaosBanner(
+                              "danger",
+                              "🚫 CLICKING IS FORBIDDEN!",
+                              "You cannot click a button to add items!",
+                              "Click-and-hold anywhere on this product card and DRAG it into the 3D Basket on the right!",
+                            )
+                          }
+                          className="px-2.5 py-1.5 bg-slate-200 hover:bg-rose-200 border-2 border-slate-900 rounded-lg text-[11px] font-black text-slate-800"
+                        >
+                          Drag Card ↗
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
 
-          {/* Extra scrollable footer zone */}
-          <div className="bg-amber-100 border-4 border-slate-900 rounded-2xl p-6 text-center space-y-2">
-            <p className="text-[11px] font-mono text-slate-500 pt-4">
-              Scroll License Remaining: {Math.max(0, scrollAllowance - Math.floor(window.scrollY))}px
-            </p>
-          </div>
-        </section>
+            {/* Extra scrollable footer zone */}
+            <div className="bg-amber-100 border-4 border-slate-900 rounded-2xl p-6 text-center space-y-2">
+              <p className="text-[11px] font-mono text-slate-500 pt-4">
+                Scroll License Remaining:{" "}
+                {Math.max(0, scrollAllowance - Math.floor(window.scrollY))}px
+              </p>
+            </div>
+          </section>
 
-        {/* Right Sticky 3D Basket (4 cols) */}
-        <div className="lg:col-span-4 lg:sticky lg:top-24">
-          <ThreeBasketAndChaos
-            lang={lang}
-            basketRef={basketRef}
-            cart={cart}
-            maxCapacity={maxCapacity}
-            overflowAlert={overflowAlert}
-            isDragOver={isDragOver}
-            explosionKey={explosionKey}
-            isExplodingUI={isExplodingUI}
-            snailTipPercent={snailTipPercent}
-            onChangeSnailTip={setSnailTipPercent}
-            onExpandBasket={() => {
-              setMaxCapacity((m) => m + 2);
-              setOverflowAlert(false);
-              showChaosBanner(
-                'info',
-                '💸 MENTAL TAX PAID',
-                'Basket expanded by +2 slots for ₹99!',
-                'Keep stuffing your basket with bad decisions.'
-              );
-            }}
-            onRequestRemoveItem={(item) => setBlackmailTarget({ mode: 'single', item })}
-            onRequestEmptyCart={() => setBlackmailTarget({ mode: 'all' })}
-            onStartCheckout={(finalTotal) =>
-              requireButtonVerify(t('buyNow', lang), () =>
-                setCheckoutState({ open: true, total: finalTotal })
-              )
-            }
-            blackmailTarget={blackmailTarget}
-            confirmBlackmailRemove={() => {
-              if (!blackmailTarget) return;
-              if (blackmailTarget.mode === 'all') {
-                setCart([]);
+          {/* Right Sticky 3D Basket (4 cols) */}
+          <div className="lg:col-span-4 lg:sticky lg:top-24">
+            <ThreeBasketAndChaos
+              lang={lang}
+              basketRef={basketRef}
+              cart={cart}
+              maxCapacity={maxCapacity}
+              overflowAlert={overflowAlert}
+              isDragOver={isDragOver}
+              explosionKey={explosionKey}
+              isExplodingUI={isExplodingUI}
+              snailTipPercent={snailTipPercent}
+              onChangeSnailTip={setSnailTipPercent}
+              onExpandBasket={() => {
+                setMaxCapacity((m) => m + 2);
                 setOverflowAlert(false);
                 showChaosBanner(
-                  'danger',
-                  '💔 CART MURDERED',
-                  'You emptied your entire basket!',
-                  'Gary the Snail is weeping softly in the lettuce aisle.'
+                  "info",
+                  "💸 MENTAL TAX PAID",
+                  "Basket expanded by +2 slots for ₹99!",
+                  "Keep stuffing your basket with bad decisions.",
                 );
-              } else {
-                setCart((prev) => prev.filter((c) => c.uid !== blackmailTarget.item.uid));
-                setOverflowAlert(false);
-                showChaosBanner(
-                  'danger',
-                  '😢 ITEM ABANDONED',
-                  `Removed ${blackmailTarget.item.product.name}.`,
-                  'Hope your conscience sleeps well tonight.'
-                );
+              }}
+              onRequestRemoveItem={(item) =>
+                setBlackmailTarget({ mode: "single", item })
               }
-              setBlackmailTarget(null);
-            }}
-            cancelBlackmail={() => setBlackmailTarget(null)}
-          />
-        </div>
-      </main>
+              onRequestEmptyCart={() => setBlackmailTarget({ mode: "all" })}
+              onStartCheckout={(finalTotal) =>
+                requireButtonVerify(t("buyNow", lang), () =>
+                  setCheckoutState({ open: true, total: finalTotal }),
+                )
+              }
+              blackmailTarget={blackmailTarget}
+              confirmBlackmailRemove={() => {
+                if (!blackmailTarget) return;
+                if (blackmailTarget.mode === "all") {
+                  setCart([]);
+                  setOverflowAlert(false);
+                  showChaosBanner(
+                    "danger",
+                    "💔 CART MURDERED",
+                    "You emptied your entire basket!",
+                    "Gary the Snail is weeping softly in the lettuce aisle.",
+                  );
+                } else {
+                  setCart((prev) =>
+                    prev.filter((c) => c.uid !== blackmailTarget.item.uid),
+                  );
+                  setOverflowAlert(false);
+                  showChaosBanner(
+                    "danger",
+                    "😢 ITEM ABANDONED",
+                    `Removed ${blackmailTarget.item.product.name}.`,
+                    "Hope your conscience sleeps well tonight.",
+                  );
+                }
+                setBlackmailTarget(null);
+              }}
+              cancelBlackmail={() => setBlackmailTarget(null)}
+            />
+          </div>
+        </main>
+      </div>
 
-    </div>
+      {/* Lights go out every 5s; hunt for the moving switch */}
+      {biscuitDone && <FlickerLights />}
 
       {/* SARCASTIC FLOATING SNAIL SUPPORT CHAT */}
       <div className="fixed bottom-4 right-4 z-[85]">
@@ -1307,7 +1412,9 @@ export function App() {
             </p>
             <button
               type="button"
-              onClick={() => setSupportMsgIdx((i) => (i + 1) % SUPPORT_INSULTS.length)}
+              onClick={() =>
+                setSupportMsgIdx((i) => (i + 1) % SUPPORT_INSULTS.length)
+              }
               className="w-full py-1.5 bg-slate-900 text-yellow-300 rounded-lg text-xs font-black"
             >
               Ask Another Stupid Question →
