@@ -50,6 +50,95 @@ const SUPPORT_INSULTS = [
   'Tip: If your cosmetic bottle fell halfway, try growing stickier hands.',
 ];
 
+type Splash = {
+  id: number;
+  image: string;
+  color: string;
+  blobs: { cx: number; cy: number; r: number; d: string; textured: boolean }[];
+  drops: { x: number; y: number; rx: number; ry: number; rot: number }[];
+};
+
+// Organic splash outline: a wobbly blob with spiky lobes, centred on (0,0).
+function splashPath(r: number): string {
+  const n = 16;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+    const spike = i % 2 === 0 ? 1.1 + Math.random() * 0.9 : 0.55 + Math.random() * 0.35;
+    pts.push([Math.cos(a) * r * spike, Math.sin(a) * r * spike]);
+  }
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [
+    (a[0] + b[0]) / 2,
+    (a[1] + b[1]) / 2,
+  ];
+  let d = `M ${mid(pts[n - 1], pts[0])[0].toFixed(1)} ${mid(pts[n - 1], pts[0])[1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const m = mid(pts[i], pts[(i + 1) % n]);
+    d += ` Q ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+  }
+  return d + ' Z';
+}
+
+// A product thrown at the screen: a big textured splash, two smaller liquid splashes
+// elsewhere, and droplets / streaks flung across the whole viewport.
+function makeSplash(id: number, image: string): Splash {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+  const blobs: Splash['blobs'] = [];
+  const sizes = [rand(70, 110), rand(35, 55), rand(30, 50)];
+  sizes.forEach((r, i) => {
+    blobs.push({
+      cx: rand(0.08, 0.92) * W,
+      cy: rand(0.14, 0.88) * H,
+      r,
+      d: splashPath(r),
+      textured: i === 0,
+    });
+  });
+  const drops: Splash['drops'] = [];
+  for (let i = 0; i < 26; i++) {
+    const b = blobs[i % blobs.length];
+    const ang = Math.random() * Math.PI * 2;
+    const dist = rand(b.r * 1.4, b.r * 1.4 + Math.min(W, H) * 0.45);
+    const streak = Math.random() < 0.35;
+    const size = rand(3, 14);
+    drops.push({
+      x: b.cx + Math.cos(ang) * dist,
+      y: b.cy + Math.sin(ang) * dist,
+      rx: streak ? size * rand(2, 4) : size,
+      ry: size,
+      rot: (ang * 180) / Math.PI,
+    });
+  }
+  return { id, image, color: '#e11d74', blobs, drops };
+}
+
+// Average colour of the product photo, so the liquid matches what was thrown.
+function averageImageColor(src: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 8;
+        const ctx = c.getContext('2d');
+        if (!ctx) return resolve('#e11d74');
+        ctx.drawImage(img, 0, 0, 8, 8);
+        const d = ctx.getImageData(0, 0, 8, 8).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+        const k = d.length / 4;
+        resolve(`rgb(${Math.round(r / k)}, ${Math.round(g / k)}, ${Math.round(b / k)})`);
+      } catch {
+        resolve('#e11d74');
+      }
+    };
+    img.onerror = () => resolve('#e11d74');
+    img.src = src;
+  });
+}
+
 export function App() {
   const [lang, setLang] = useState<Language>('en');
 
@@ -65,7 +154,7 @@ export function App() {
   const [surgeOffset, setSurgeOffset] = useState(0);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [explosionCount, setExplosionCount] = useState(0);
-  const [cosmeticSplatters, setCosmeticSplatters] = useState<{ x: number; y: number }[]>([]);
+  const [cosmeticSplatters, setCosmeticSplatters] = useState<Splash[]>([]);
   const [regretNagOpen, setRegretNagOpen] = useState(false);
   const lastSpeedCheckRef = useRef<{ x: number; y: number; t: number; lastTicketAt: number }>({
     x: 0,
@@ -289,10 +378,17 @@ export function App() {
             rot: 15,
             splatted: false,
           });
+          // The product is thrown onto the glass. Splashes are permanent and never wiped away.
+          const splashId = Date.now() + Math.random();
           setCosmeticSplatters((prev) => [
-            ...prev.slice(-4),
-            { x: e.clientX, y: Math.min(window.innerHeight - 100, e.clientY + 120) },
+            ...prev.slice(-5),
+            makeSplash(splashId, slippedProduct.image),
           ]);
+          averageImageColor(slippedProduct.image).then((color) =>
+            setCosmeticSplatters((prev) =>
+              prev.map((sp) => (sp.id === splashId ? { ...sp, color } : sp))
+            )
+          );
           setReinforcedCosmeticIds((prev) =>
             prev.includes(slippedProduct.id) ? prev : [...prev, slippedProduct.id]
           );
@@ -541,14 +637,49 @@ export function App() {
       />
 
       {/* Sticky Pink Cosmetic Splatters left behind by dropped cosmetics */}
-      {cosmeticSplatters.map((sp, i) => (
-        <div
-          key={i}
-          style={{ left: sp.x, top: sp.y }}
-          className="fixed -translate-x-1/2 -translate-y-1/2 w-24 h-20 rounded-full bg-pink-500/45 border-4 border-dashed border-rose-600 pointer-events-none z-[45] flex items-center justify-center rotate-12"
+      {cosmeticSplatters.map((sp) => (
+        <svg
+          key={sp.id}
+          className="fixed inset-0 w-full h-full pointer-events-none select-none z-[45]"
+          aria-hidden
         >
-          <span className="text-[10px] font-black text-rose-950 uppercase">EMPTY SPLAT</span>
-        </div>
+          <defs>
+            <pattern
+              id={`splash-tex-${Math.floor(sp.id)}`}
+              patternUnits="objectBoundingBox"
+              patternContentUnits="objectBoundingBox"
+              width="1"
+              height="1"
+            >
+              <image href={sp.image} width="1" height="1" preserveAspectRatio="xMidYMid slice" />
+            </pattern>
+          </defs>
+          {sp.blobs.map((b, k) => (
+            <g key={k} transform={`translate(${b.cx} ${b.cy}) rotate(${(k * 67) % 360})`}>
+              <path
+                d={b.d}
+                fill={b.textured ? `url(#splash-tex-${Math.floor(sp.id)})` : sp.color}
+                fillOpacity={b.textured ? 0.95 : 0.85}
+                stroke={sp.color}
+                strokeWidth="5"
+                strokeLinejoin="round"
+              />
+              <ellipse cx={-b.r * 0.25} cy={-b.r * 0.3} rx={b.r * 0.22} ry={b.r * 0.1} fill="white" opacity="0.35" />
+            </g>
+          ))}
+          {sp.drops.map((d, k) => (
+            <ellipse
+              key={k}
+              cx={d.x}
+              cy={d.y}
+              rx={d.rx}
+              ry={d.ry}
+              fill={sp.color}
+              fillOpacity="0.85"
+              transform={`rotate(${d.rot} ${d.x} ${d.y})`}
+            />
+          ))}
+        </svg>
       ))}
 
       {/* Gate 1: Hostile Snail Queue + Dark-Pattern Surveillance Waiver */}

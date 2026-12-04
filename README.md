@@ -21,7 +21,7 @@ An intentionally terrible, frustrating, yet fully functional Blinkit/Zepto-style
    - Dropping electronics into the 3D Basket triggers the water splash → short circuit → shrapnel explosion and a `+₹75 Bomb Disposal Fee`.
    - Every explosion makes the page **more** crooked than the last (rotation accelerates: 3.2°, 8.6°, 16.5°…), plus skew, shrink, drift, an off-axis pivot, a springy overshoot, and growing blur. The old "Fix Tilt" button is now a tiny `Straighten` button that makes it worse and costs `+₹12`.
 6. **Halfway-Falling Cosmetics & Sticky Screen Splatters**
-   - Dragging a cosmetic item toward the 3D Basket causes it to slip from your cursor halfway, tumble downward, leave a persistent `EMPTY SPLAT` stain on the screen, and upgrade to a `+60%` Drop-Proof Filled edition.
+   - Dragging a cosmetic item toward the 3D Basket causes it to slip from your cursor halfway, tumble downward, throw a liquid-style splash of the product across the whole screen (one textured splash, coloured splashes and droplets in the product's colour) — permanent, cannot be wiped off, and upgrade to a `+60%` Drop-Proof Filled edition.
 7. **Mouse Speeding Tickets, Reverse Filters, Surge Ticker & Emotional Blackmail**
    - Moving the cursor too fast triggers a `🚔 MOUSE SPEEDING TICKET (+₹9)` (stricter limit, 5s cooldown)..
    - `"Under ₹100"` filter shows `₹500+` items; `"₹500 & Above"` shows `≤ ₹100` items; grid auto-shuffles every 9 seconds.

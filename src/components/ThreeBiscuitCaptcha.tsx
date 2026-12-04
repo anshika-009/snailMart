@@ -22,10 +22,15 @@ const BiscuitCupScene: React.FC<{
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (cupGroupRef.current) {
-      // Teacup drifts side-to-side to throw off your focus
+      // Teacup drifts side-to-side (the biscuit goes the other way)
       cupGroupRef.current.position.x = Math.sin(t * 1.4) * 0.45;
     }
     if (biscuitRef.current) {
+      // The biscuit swings the opposite way to the cup (world x = -cupX).
+      // While dipping it eases back over the cup so the dip still lands in the tea.
+      const cupX = cupGroupRef.current ? cupGroupRef.current.position.x : 0;
+      const targetX = isDipping || snapped ? 0 : -2 * cupX;
+      biscuitRef.current.position.x += (targetX - biscuitRef.current.position.x) * 0.16;
       const targetY = isDipping ? -0.15 : 1.05;
       biscuitRef.current.position.y += (targetY - biscuitRef.current.position.y) * 0.16;
       if (snapped) {
