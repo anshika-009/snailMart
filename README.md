@@ -1,5 +1,8 @@
 # 🐌 SnailMart — UXpected Disaster
 
+## Demo Video
+https://drive.google.com/file/d/1ctDE5dlLKH1dWi6lu-5OiHUbD1BpoIeg/view?usp=sharing
+
 An intentionally terrible, frustrating, yet fully functional Blinkit/Zepto-style instant delivery web application built with **React**, **TypeScript**, **Tailwind CSS**, and **Three.js (`@react-three/fiber`)**.
 
 > **Tagline:** *Delivery in 10 Hours (Hopefully)*
