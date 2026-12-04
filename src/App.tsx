@@ -191,12 +191,14 @@ export function App() {
     total: 0,
   });
   const [exitOpen, setExitOpen] = useState(false);
-  const exitMouseTriggeredRef = useRef(false);
 
   // Scroll Permission state (stricter!)
   const [scrollAllowance, setScrollAllowance] = useState(90);
   const [scrollBlocked, setScrollBlocked] = useState(false);
   const lockedScrollRef = useRef(0);
+  const scrollSettledRef = useRef(false);
+  const scrollAnchorRef = useRef(0);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sarcastic Support Bubble
   const [supportOpen, setSupportOpen] = useState(false);
@@ -251,34 +253,42 @@ export function App() {
 
     const handleScroll = () => {
       if (scrollBlocked) {
-        // Hold the page exactly where the user stopped until they grovel.
-        if (window.scrollY !== lockedScrollRef.current) {
+        if (!scrollSettledRef.current) {
+          // Still mid-scroll (wheel fling, scrollbar drag, End key): follow the user,
+          // and freeze only where they actually come to rest.
+          lockedScrollRef.current = window.scrollY;
+          if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = setTimeout(() => {
+            lockedScrollRef.current = window.scrollY;
+            scrollSettledRef.current = true;
+          }, 250);
+        } else if (window.scrollY !== lockedScrollRef.current) {
           window.scrollTo({ top: lockedScrollRef.current, behavior: 'instant' as ScrollBehavior });
         }
         return;
       }
+      if (window.scrollY < scrollAnchorRef.current) {
+        // Scrolled back up: the permit moves up with you, so scrolling down again needs a new one.
+        scrollAnchorRef.current = window.scrollY;
+        setScrollAllowance(window.scrollY + 60);
+        return;
+      }
       if (window.scrollY > scrollAllowance) {
+        scrollSettledRef.current = false;
         lockedScrollRef.current = window.scrollY;
         setScrollBlocked(true);
+        settleTimerRef.current = setTimeout(() => {
+          lockedScrollRef.current = window.scrollY;
+          scrollSettledRef.current = true;
+        }, 250);
       }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [entryGateDone, biscuitDone, scrollAllowance, scrollBlocked]);
-
-  // Exit intent detection on top edge
-  useEffect(() => {
-    if (!entryGateDone || !biscuitDone) return;
-    const handleMouseLeave = (e: MouseEvent) => {
-      if (e.clientY <= 0 && !exitMouseTriggeredRef.current && !exitOpen) {
-        exitMouseTriggeredRef.current = true;
-        setExitOpen(true);
-      }
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
     };
-    document.addEventListener('mouseleave', handleMouseLeave);
-    return () => document.removeEventListener('mouseleave', handleMouseLeave);
-  }, [entryGateDone, biscuitDone, exitOpen]);
+  }, [entryGateDone, biscuitDone, scrollAllowance, scrollBlocked]);
 
   // Mouse Speeding Ticket inside storefront
   useEffect(() => {
@@ -630,11 +640,6 @@ export function App() {
 
   return (
     <>
-      {/* Stuck Fake Dead Pixel */}
-      <div
-        title="Not a bug — clean your monitor."
-        className="fixed top-[37%] left-[29%] w-1.5 h-1.5 bg-black ring-1 ring-red-600 z-[120] cursor-help"
-      />
 
       {/* Sticky Pink Cosmetic Splatters left behind by dropped cosmetics */}
       {cosmeticSplatters.map((sp) => (
@@ -728,6 +733,7 @@ export function App() {
         <ScrollPermissionModal
           lang={lang}
           onApprove={() => {
+            scrollAnchorRef.current = lockedScrollRef.current;
             setScrollAllowance(lockedScrollRef.current + 60);
             setScrollBlocked(false);
           }}
