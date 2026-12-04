@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Language, translateText } from '../data/translations';
-import { ThreeStageSubmitButton } from './ThreeStageSubmitButton';
 
 interface AnnoyingEntryGateProps {
   lang: Language;
@@ -45,16 +44,150 @@ const QueueShell3D: React.FC<{ progress: number; penalized: boolean }> = ({
   );
 };
 
-const INVASIVE_TRACKERS = [
-  { id: 'fridge', label: 'Webcam access to judge your empty refrigerator' },
-  { id: 'eyeblink', label: 'Track eyeball moisture & blink rate per product' },
-  { id: '4am', label: 'Send 4:00 AM SMS updates about Gary the Snail’s posture' },
-  { id: 'battery', label: 'Drain 18% extra battery for "atmospheric rendering"' },
-  { id: 'crumbs', label: 'Monetize keyboard crumbs via third-party pigeons' },
+/*  PHASE 2 — "Cookie Jar": a preference centre that fights back.      */
+/*  - Eight cookie types, each a tiny toggle that needs a 1.5s hold.   */
+/*  - Toggling one nudges a random neighbour the other way.            */
+/*  - The Accept/Reject labels swap every 1.1s.                        */
+/*  - Details live in a postage-stamp scroll box you must read to end. */
+/*  - The jar slowly shrinks. Click fast.                              */
+/* ------------------------------------------------------------------ */
+
+const COOKIES = [
+  { id: 'essential', label: 'Strictly Necessary Cookies (we define "necessary")' },
+  { id: 'marketing', label: 'Marketing cookies that follow you into dreams' },
+  { id: 'chocchip', label: 'Chocolate-chip cookies (not edible, sadly)' },
+  { id: 'posture', label: 'Posture & slouch analytics' },
+  { id: 'sock', label: 'Sock colour fingerprinting' },
+  { id: 'uncle', label: 'Share your search history with your uncle' },
+  { id: 'lunar', label: 'Lunar-phase based price personalisation' },
+  { id: 'regret', label: 'Regret telemetry (always on)' },
 ];
 
+const LEGALESE =
+  'By interacting with, looking at, thinking about, or being near this cookie jar you irrevocably consent to all cookies, past, present, and snack-adjacent. SnailMart may share cookie data with partners, subsidiaries, distant cousins, and the moon. Rejecting cookies constitutes acceptance. Accepting cookies constitutes acceptance. Reading this constitutes acceptance. Scroll to the end of this notice to enable the button that says what it says. ';
+
+const CookieJar: React.FC<{ onDone: (summary: string) => void }> = ({ onDone }) => {
+  const [on, setOn] = useState<string[]>(COOKIES.map((c) => c.id));
+  const [swap, setSwap] = useState(false);
+  const [scrolledToEnd, setScrolledToEnd] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [msg, setMsg] = useState('Click a switch to change it. (Probably.)');
+  const [confirmStep, setConfirmStep] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setSwap((s) => !s), 1100);
+    return () => clearInterval(id);
+  }, []);
+
+  // The jar shrinks slowly but never below 75%, then resets.
+  useEffect(() => {
+    const id = setInterval(() => setScale((s) => (s <= 0.78 ? 1 : s - 0.03)), 900);
+    return () => clearInterval(id);
+  }, []);
+
+  const toggle = (id: string) => {
+    const flip = (list: string[], x: string) =>
+      list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
+    setOn((prev) => {
+      let next = flip(prev, id);
+      // 1 in 3 clicks also flips a random neighbour the other way.
+      if (Math.random() < 0.33) {
+        const others = COOKIES.filter((c) => c.id !== id);
+        const victim = others[Math.floor(Math.random() * others.length)];
+        next = flip(next, victim.id);
+        setMsg(`Changed that one. "${victim.label.split(' ')[0]}…" also changed. You are welcome.`);
+      } else {
+        setMsg('Changed. For now.');
+      }
+      return next;
+    });
+  };
+
+  const labelA = swap ? 'Reject All' : 'Accept All';
+  const labelB = swap ? 'Accept All' : 'Reject All';
+
+  const finish = () => {
+    if (confirmStep < 2) {
+      setConfirmStep((s) => s + 1);
+      setMsg(
+        confirmStep === 0
+          ? 'Are you sure you want to make a choice? Choices are final (and ignored).'
+          : 'Last chance to choose differently. We will still do what we want.'
+      );
+      return;
+    }
+    onDone(`${Math.max(on.length, 6)}/8 cookies baked into you`);
+  };
+
+  return (
+    <div
+      className="origin-top transition-transform duration-700"
+      style={{ transform: `scale(${scale})` }}
+    >
+      <h2 className="text-base font-black ugly-serif mb-0.5">🍪 Cookie Jar™ Preference Centre</h2>
+
+      <div className="space-y-1 mb-2 bg-white/80 border border-slate-400 p-2">
+        {COOKIES.map((c) => {
+          const checked = on.includes(c.id);
+          return (
+            <label
+              key={c.id}
+              className="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(c.id)}
+                className="w-3.5 h-3.5 shrink-0 accent-slate-600"
+              />
+              <span>{c.label}</span>
+            </label>
+          );
+        })}
+      </div>
+
+      <div
+        data-legal
+        className="h-10 overflow-y-scroll text-[8px] leading-tight text-slate-500 border border-slate-400 bg-white/60 p-1 mb-2"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) setScrolledToEnd(true);
+        }}
+      >
+        {LEGALESE.repeat(4)}
+      </div>
+
+      <p className="text-[10px] font-mono font-bold text-rose-700 min-h-[1.5rem]">{msg}</p>
+
+      <div className="flex gap-2 mt-1">
+        <button
+          type="button"
+          disabled={!scrolledToEnd}
+          onClick={finish}
+          className="flex-1 py-1.5 text-[11px] font-bold bg-slate-300 text-slate-600 border border-slate-400 disabled:opacity-50"
+        >
+          {labelA}
+        </button>
+        <button
+          type="button"
+          disabled={!scrolledToEnd}
+          onClick={finish}
+          className="flex-1 py-1.5 text-[11px] font-bold bg-slate-300 text-slate-600 border border-slate-400 disabled:opacity-50"
+        >
+          {labelB}
+        </button>
+      </div>
+      {!scrolledToEnd && (
+        <p className="text-[9px] text-slate-500 mt-1">
+          Buttons unlock after scrolling the tiny box to the bottom.
+        </p>
+      )}
+    </div>
+  );
+};
+
 export const AnnoyingEntryGate: React.FC<AnnoyingEntryGateProps> = ({ lang, onComplete }) => {
-  const [phase, setPhase] = useState<'queue' | 'darkconsent'>('queue');
+  const [phase, setPhase] = useState<'queue' | 'cookies'>('queue');
 
   // Phase 1: Anti-Speed Queue Gate (moving mouse fast pushes percentage BACKWARDS!)
   const [progress, setProgress] = useState(14);
@@ -64,13 +197,6 @@ export const AnnoyingEntryGate: React.FC<AnnoyingEntryGateProps> = ({ lang, onCo
   );
   const lastMouseRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const betrayedRef = useRef(0);
-
-  // Phase 2: Hostile Dark-Pattern Consent ("Reject All" checks MORE boxes!)
-  const [checkedIds, setCheckedIds] = useState<string[]>(
-    INVASIVE_TRACKERS.map((t) => t.id)
-  );
-  const [rejectAttempts, setRejectAttempts] = useState(0);
-  const [pledgeText, setPledgeText] = useState('');
 
   useEffect(() => {
     if (phase !== 'queue') return;
@@ -89,7 +215,7 @@ export const AnnoyingEntryGate: React.FC<AnnoyingEntryGateProps> = ({ lang, onCo
         }
         if (prev >= 99 && betrayedRef.current >= 2) {
           clearInterval(timer);
-          setTimeout(() => setPhase('darkconsent'), 550);
+          setTimeout(() => setPhase('cookies'), 550);
           return 100;
         }
         return Math.min(99, prev + 5);
@@ -116,29 +242,6 @@ export const AnnoyingEntryGate: React.FC<AnnoyingEntryGateProps> = ({ lang, onCo
     lastMouseRef.current = { x: e.clientX, y: e.clientY, t: now };
   };
 
-  const toggleTracker = (id: string) => {
-    setCheckedIds((prev) => {
-      if (prev.includes(id)) {
-        // Unchecking one sometimes re-checks another random one!
-        const remaining = prev.filter((x) => x !== id);
-        if (Math.random() < 0.45 && remaining.length < INVASIVE_TRACKERS.length - 1) {
-          const other = INVASIVE_TRACKERS.find((t) => t.id !== id && !remaining.includes(t.id));
-          if (other) return [...remaining, other.id];
-        }
-        return remaining;
-      }
-      return [...prev, id];
-    });
-  };
-
-  const handleRejectAllTrap = () => {
-    // Hostile dark pattern: Reject All selects EVERY checkbox + insults you!
-    setRejectAttempts((c) => c + 1);
-    setCheckedIds(INVASIVE_TRACKERS.map((t) => t.id));
-  };
-
-  const canEnter = pledgeText.trim().toUpperCase() === 'I CONSENT TO PAIN';
-
   return (
     <div
       onMouseMove={handleQueueMouseMove}
@@ -153,10 +256,6 @@ export const AnnoyingEntryGate: React.FC<AnnoyingEntryGateProps> = ({ lang, onCo
             <h1 className="text-2xl font-black cursed-font mb-1">
               {translateText('SnailMart Patience Check', 'स्नेलमार्ट धैर्य परीक्षा', lang)}
             </h1>
-            <p className="text-xs font-bold text-slate-800 mb-3">
-              Keep your cursor STILL while our 3D Snail Shell loads. Moving your mouse fast deducts
-              progress!
-            </p>
 
             <div className="w-full h-48 bg-slate-950 border-4 border-slate-900 rounded-2xl overflow-hidden mb-3">
               <Canvas camera={{ position: [0, 0, 2.8], fov: 45 }}>
@@ -185,77 +284,7 @@ export const AnnoyingEntryGate: React.FC<AnnoyingEntryGateProps> = ({ lang, onCo
             </p>
           </div>
         ) : (
-          <div>
-            <span className="inline-block bg-slate-950 text-yellow-300 px-3 py-1 rounded-full text-xs font-mono font-black uppercase mb-2">
-              📜 HOSTILE SURVEILLANCE WAIVER
-            </span>
-            <h2 className="text-xl font-black cursed-font mb-1">
-              Manage Your Invasive Tracking Permissions
-            </h2>
-            <p className="text-xs font-bold text-slate-800 mb-3">
-              All terrifying permissions are pre-selected. Unchecking one might secretly re-enable
-              another!
-            </p>
-
-            <div className="space-y-1.5 mb-3 bg-white border-2 border-slate-950 rounded-xl p-3">
-              {INVASIVE_TRACKERS.map((item) => {
-                const checked = checkedIds.includes(item.id);
-                return (
-                  <label
-                    key={item.id}
-                    className="flex items-start gap-2 text-xs font-bold cursor-pointer py-0.5"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleTracker(item.id)}
-                      className="mt-0.5 accent-rose-600"
-                    />
-                    <span className={checked ? 'text-rose-700' : 'text-slate-400 line-through'}>
-                      {item.label}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="mb-3">
-              <button
-                type="button"
-                onClick={handleRejectAllTrap}
-                className="w-full py-1.5 bg-slate-200 hover:bg-rose-200 border-2 border-slate-950 rounded-lg text-xs font-black"
-              >
-                Reject All Invasive Trackers (Definitely Works)
-              </button>
-              {rejectAttempts > 0 && (
-                <p className="text-[11px] font-mono font-black text-rose-700 mt-1 animate-pulse">
-                  😈 Trap triggered ({rejectAttempts}x)! Clicking "Reject All" re-checked ALL 5
-                  trackers!
-                </p>
-              )}
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-xs font-black mb-1">
-                Type <code className="bg-white px-1.5 py-0.5 rounded border border-slate-900">I CONSENT TO PAIN</code>{' '}
-                to unlock SnailMart:
-              </label>
-              <input
-                type="text"
-                value={pledgeText}
-                onChange={(e) => setPledgeText(e.target.value)}
-                placeholder="Type I CONSENT TO PAIN..."
-                className="w-full border-2 border-slate-950 rounded-xl p-2 text-sm font-mono bg-white"
-              />
-            </div>
-
-            <ThreeStageSubmitButton
-              lang={lang}
-              disabled={!canEnter}
-              className="w-full"
-              onFinalApprove={() => onComplete(`${checkedIds.length}/5 trackers enabled`)}
-            />
-          </div>
+          <CookieJar onDone={onComplete} />
         )}
       </div>
     </div>

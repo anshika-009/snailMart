@@ -23,6 +23,7 @@ body {
   cursor: crosshair;
 }
 
+
 /* Hostile tiny ugly scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

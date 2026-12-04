@@ -105,8 +105,9 @@ export function App() {
   const exitMouseTriggeredRef = useRef(false);
 
   // Scroll Permission state (stricter!)
-  const [scrollAllowance, setScrollAllowance] = useState(180);
+  const [scrollAllowance, setScrollAllowance] = useState(90);
   const [scrollBlocked, setScrollBlocked] = useState(false);
+  const lockedScrollRef = useRef(0);
 
   // Sarcastic Support Bubble
   const [supportOpen, setSupportOpen] = useState(false);
@@ -134,8 +135,8 @@ export function App() {
   useEffect(() => {
     if (!entryGateDone || !biscuitDone) return;
     const surgeTimer = setInterval(() => {
-      setSurgeOffset((s) => (s >= 18 ? 2 : s + Math.floor(1 + Math.random() * 4)));
-    }, 11000);
+      setSurgeOffset((s) => s + Math.floor(2 + Math.random() * 6));
+    }, 6000);
     const shuffleTimer = setInterval(() => {
       setShuffleSeed((s) => s + 1);
       showChaosBanner(
@@ -144,10 +145,10 @@ export function App() {
         'All products just changed positions!',
         'We moved everything around right as you were reaching for it.'
       );
-    }, 22000);
+    }, 9000);
     const nagTimer = setInterval(() => {
       setRegretNagOpen(true);
-    }, 38000);
+    }, 20000);
     return () => {
       clearInterval(surgeTimer);
       clearInterval(shuffleTimer);
@@ -160,11 +161,15 @@ export function App() {
     if (!entryGateDone || !biscuitDone) return;
 
     const handleScroll = () => {
-      if (window.scrollY > scrollAllowance && !scrollBlocked) {
-        window.scrollTo({
-          top: Math.max(0, scrollAllowance - 30),
-          behavior: 'instant' as ScrollBehavior,
-        });
+      if (scrollBlocked) {
+        // Hold the page exactly where the user stopped until they grovel.
+        if (window.scrollY !== lockedScrollRef.current) {
+          window.scrollTo({ top: lockedScrollRef.current, behavior: 'instant' as ScrollBehavior });
+        }
+        return;
+      }
+      if (window.scrollY > scrollAllowance) {
+        lockedScrollRef.current = window.scrollY;
         setScrollBlocked(true);
       }
     };
@@ -195,14 +200,14 @@ export function App() {
       if (prev.t > 0) {
         const dist = Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
         const dt = Math.max(16, now - prev.t);
-        if (dist / dt > 4.2 && now - prev.lastTicketAt > 18000) {
+        if (dist / dt > 2.2 && now - prev.lastTicketAt > 5000) {
           prev.lastTicketAt = now;
-          setSurgeOffset((s) => s + 6);
+          setSurgeOffset((s) => s + 9);
           showChaosBanner(
             'danger',
-            '🚔 MOUSE SPEEDING TICKET (+₹6)',
+            '🚔 MOUSE SPEEDING TICKET (+₹9)',
             'You moved your cursor faster than a snail!',
-            'SnailMart enforces a strict 0.5 px/ms speed limit. +₹6 fine added to Surge.'
+            'SnailMart enforces a strict 0.5 px/ms speed limit. +₹9 fine added to Surge.'
           );
         }
       }
@@ -514,17 +519,21 @@ export function App() {
     info: 'bg-slate-900 text-yellow-300 border-yellow-400',
   };
 
-  const tiltDeg = explosionCount * 1.9;
+  // Every explosion makes the page MORE crooked than the last: rotation accelerates,
+  // and the page also skews, shrinks and drifts off its axis. Nothing here can be undone.
+  const n = explosionCount;
+  const tiltDeg = n > 0 ? 2.5 * n + 0.7 * n * n : 0;
+  const skewDeg = Math.min(28, n * 1.6 + (n > 3 ? (n - 3) * 1.4 : 0));
+  const pageScale = Math.max(0.55, 1 - n * 0.035);
+  const driftX = n * 9;
+  const driftY = n * 5;
+  const pageTransform =
+    n > 0
+      ? `translate(${driftX}px, ${driftY}px) rotate(${tiltDeg}deg) skewX(${skewDeg}deg) scale(${pageScale})`
+      : undefined;
 
   return (
-    <div
-      style={{
-        transform: tiltDeg > 0 ? `rotate(${tiltDeg}deg)` : undefined,
-      }}
-      className={`min-h-screen bg-gradient-to-br from-lime-200 via-yellow-200 to-pink-200 text-slate-900 pb-24 transition-transform duration-500 origin-center ${
-        isExplodingUI ? 'animate-shake' : ''
-      }`}
-    >
+    <>
       {/* Stuck Fake Dead Pixel */}
       <div
         title="Not a bug — clean your monitor."
@@ -588,7 +597,7 @@ export function App() {
         <ScrollPermissionModal
           lang={lang}
           onApprove={() => {
-            setScrollAllowance((prev) => prev + 280);
+            setScrollAllowance(lockedScrollRef.current + 60);
             setScrollBlocked(false);
           }}
         />
@@ -598,15 +607,9 @@ export function App() {
       {regretNagOpen && (
         <div className="fixed inset-0 z-[105] bg-black/75 flex items-center justify-center p-4">
           <div className="max-w-sm w-full bg-yellow-300 border-4 border-rose-600 rounded-3xl p-5 chaos-shadow text-center">
-            <p className="text-xs font-mono font-black text-rose-700 mb-1 uppercase">
-              👁️ MANDATORY BLINK & REGRET CHECK
-            </p>
             <h3 className="text-xl font-black cursed-font text-slate-950 mb-2">
               Are You Still Regretting Using SnailMart?
             </h3>
-            <p className="text-xs font-bold text-slate-800 mb-4">
-              You haven’t complained in 38 seconds. Confirm suffering to resume shopping.
-            </p>
             <button
               type="button"
               onClick={() => setRegretNagOpen(false)}
@@ -726,7 +729,6 @@ export function App() {
                 {chaosBanner.badge}
               </span>
               <h3 className="text-lg md:text-xl font-black leading-tight">{chaosBanner.title}</h3>
-              <p className="text-xs md:text-sm font-bold mt-1 opacity-95">{chaosBanner.detail}</p>
             </div>
             <button
               type="button"
@@ -739,6 +741,16 @@ export function App() {
         </div>
       )}
 
+    <div
+      style={{
+        transform: pageTransform,
+        transformOrigin: `${50 - n * 4}% ${30 + n * 6}%`,
+        filter: n > 2 ? `blur(${Math.min(1.6, (n - 2) * 0.25)}px)` : undefined,
+      }}
+      className={`min-h-screen bg-gradient-to-br from-lime-200 via-yellow-200 to-pink-200 text-slate-900 pb-24 transition-transform duration-[1400ms] ease-[cubic-bezier(.2,1.8,.3,.6)] ${
+        isExplodingUI ? 'animate-shake' : ''
+      }`}
+    >
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-30 bg-yellow-400 border-b-4 border-dashed border-rose-600 px-4 py-3 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -837,13 +849,6 @@ export function App() {
       </header>
 
       {/* HUGE IMPOSSIBLE-TO-MISS FLASHING CHAOS TICKER + MARQUEE */}
-      <div className="bg-rose-600 text-yellow-300 border-b-4 border-slate-950 py-1.5 overflow-hidden">
-        <div className="marquee-track text-xs font-mono font-black uppercase tracking-widest">
-          🐌 BREAKING: GARY THE SNAIL IS MOVING AT 0.02 KM/H • SURGE +₹{surgeOffset} ACTIVE •
-          ELECTRONICS STORED UNDER LEAKING PIPE • COSMETIC JARS EXTRA SLIPPERY TODAY • GRID
-          AUTO-SHUFFLES EVERY 22 SECONDS • DO NOT BLINK TOO FAST •
-        </div>
-      </div>
 
       <div className="bg-slate-950 text-yellow-300 border-b-4 border-lime-400 py-2.5 px-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -860,12 +865,19 @@ export function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setExplosionCount((c) => Math.max(0, c - 1));
-                  setSurgeOffset((s) => s + 5);
+                  // "Straightening" is a lie: it tilts the page further and costs money.
+                  setExplosionCount((c) => c + 1);
+                  setSurgeOffset((s) => s + 12);
+                  showChaosBanner(
+                    'danger',
+                    '🔧 STRAIGHTENING FAILED',
+                    'The screen is now even more crooked.',
+                    'Our straightening technician is a snail. A tired snail. +₹12 Surge.'
+                  );
                 }}
-                className="bg-orange-500 hover:bg-orange-400 text-slate-950 px-3 py-1 rounded-lg text-xs font-black border-2 border-white animate-bounce"
+                className="bg-orange-500 text-slate-950 px-1.5 py-0.5 rounded text-[9px] font-black border border-white"
               >
-                🔧 Fix 1 Tilt ({tiltDeg.toFixed(1)}° crooked | +₹5 Surge)
+                🔧 Straighten ({tiltDeg.toFixed(1)}° off)
               </button>
             )}
             {trackerSummary && (
@@ -1070,12 +1082,6 @@ export function App() {
 
           {/* Extra scrollable footer zone */}
           <div className="bg-amber-100 border-4 border-slate-900 rounded-2xl p-6 text-center space-y-2">
-            <h3 className="text-lg font-black">🐌 SnailMart Service Guarantee</h3>
-            <p className="text-xs text-slate-700 max-w-xl mx-auto">
-              Unlike Blinkit or Zepto, we proudly guarantee zero speed. Every order travels via an
-              untrained mollusk, survives electrical explosions, and undergoes emotional counseling
-              before checkout.
-            </p>
             <p className="text-[11px] font-mono text-slate-500 pt-4">
               Scroll License Remaining: {Math.max(0, scrollAllowance - Math.floor(window.scrollY))}px
             </p>
@@ -1141,6 +1147,8 @@ export function App() {
         </div>
       </main>
 
+    </div>
+
       {/* SARCASTIC FLOATING SNAIL SUPPORT CHAT */}
       <div className="fixed bottom-4 right-4 z-[85]">
         {supportOpen ? (
@@ -1178,7 +1186,7 @@ export function App() {
           </button>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

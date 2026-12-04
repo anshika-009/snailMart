@@ -10,7 +10,7 @@ export const ScrollPermissionModal: React.FC<ScrollPermissionModalProps> = ({ la
   const [reason, setReason] = useState('Desperately looking for overpriced snacks');
   const [pledge, setPledge] = useState('');
 
-  const canApprove = pledge.trim().toLowerCase() === 'please';
+  const canApprove = pledge === 'pLeAsE pRetTy PlEaSe';
 
   return (
     <div className="fixed inset-0 z-[95] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -19,13 +19,6 @@ export const ScrollPermissionModal: React.FC<ScrollPermissionModalProps> = ({ la
           🛑 SCROLL POLICE
         </span>
         <h3 className="text-xl font-black text-slate-900 mb-1">{t('scrollLocked', lang)}</h3>
-        <p className="text-xs text-slate-700 mb-3">
-          {translateText(
-            'You attempted to scroll downward without a valid Vertical Motion Permit.',
-            'आपने बिना अनुमति के नीचे स्क्रॉल करने की कोशिश की।',
-            lang
-          )}
-        </p>
 
         <div className="space-y-3 mb-4">
           <div>
@@ -46,14 +39,14 @@ export const ScrollPermissionModal: React.FC<ScrollPermissionModalProps> = ({ la
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Type <code className="bg-yellow-200 px-1 rounded">please</code> to unlock 450px of
-              scrolling:
+              Type <code className="bg-yellow-200 px-1 rounded">pLeAsE pRetTy PlEaSe</code> exactly
+              (case matters) to unlock a generous 60px of scrolling:
             </label>
             <input
               type="text"
               value={pledge}
               onChange={(e) => setPledge(e.target.value)}
-              placeholder="Type please..."
+              placeholder="Type it exactly..."
               className="w-full border-2 border-slate-900 rounded-lg p-2 text-sm font-mono bg-white"
             />
           </div>
